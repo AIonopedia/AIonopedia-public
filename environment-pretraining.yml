@@ -1,0 +1,32 @@
+# Consolidated environment for pretraining-data preparation and model
+# pretraining. Data-facing pins are informed by the archived data-processing
+# environment, while Python, PyTorch/CUDA, and the language-model stack follow
+# the archived pretraining environment.
+name: aionopedia-pretraining
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12.9
+  - pip
+  - pip:
+      # Numerical and molecular-data stack
+      - numpy==1.26.4
+      - pandas==2.2.3
+      - scipy==1.15.2
+      - scikit-learn==1.5.2
+      - rdkit==2023.9.5
+      - tqdm==4.67.1
+
+      # Distributed graph/language-model pretraining stack
+      # The Linux torch 2.6.0 wheel in the archived environment resolved the
+      # CUDA 12.4 runtime packages (including runtime 12.4.127).
+      - torch==2.6.0
+      - torch-geometric==2.6.1
+      - transformers==4.52.4
+      - peft==0.14.0
+      - accelerate==1.5.1
+      - datasets==3.3.2
+      - huggingface-hub==0.33.0
+      - tokenizers==0.21.1
+      - safetensors==0.5.3

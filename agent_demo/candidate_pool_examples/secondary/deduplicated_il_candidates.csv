@@ -1,0 +1,3 @@
+cation_smiles,anion_smiles
+CCCC[P+](CCCC)(CCCC)CCCN,O=S(=O)([O-])O
+CCCCCCCC[P+](CCCC)(CCCC)CCCC,F[P-](F)(F)(F)(F)F

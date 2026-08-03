@@ -1,0 +1,43 @@
+# Reconstructed from the Windows environment used to validate local property
+# inference and the Agent demo. Project-level packages are pinned; transitive
+# packages are resolved by pip.
+name: aionopedia-agent
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12.11
+  - pip
+  - pip:
+      # Obtain the CUDA build used by the validated Windows inference setup.
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+
+      # Numerical, molecular, and local code-interpreter stack
+      - numpy==1.26.4
+      - pandas==2.3.2
+      - scipy==1.16.2
+      - scikit-learn==1.8.0
+      - rdkit==2023.9.5
+      - tqdm==4.67.1
+      - matplotlib==3.10.7
+      - pillow==11.3.0
+
+      # Local property-model inference
+      - torch==2.5.1+cu121
+      - torch-geometric==2.6.1
+      - transformers==4.53.2
+      - peft==0.15.1
+      - accelerate==1.10.1
+      - huggingface-hub==0.34.4
+      - tokenizers==0.21.4
+      - safetensors==0.6.2
+
+      # Agent runtime
+      - openai==2.3.0
+      - langchain==0.3.27
+      - requests==2.32.4
+
+# Optional Agent features are deliberately excluded from the core environment:
+# - DECIMER==2.8.0 is required only for molecule recognition from images.
+# - chemfp==4.2 is required only to generate PubChem fingerprint caches on
+#   Linux; the generated caches allow the Agent to run on Windows without it.
