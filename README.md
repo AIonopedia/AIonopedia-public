@@ -1,9 +1,11 @@
 # AIonopedia
 
-AIonopedia is a multimodal language-model framework for ionic-liquid
-representation learning, property prediction, and tool-assisted molecular
-design. This repository contains the public data-processing, pretraining,
-fine-tuning, model-definition, and Agent reference code.
+AIonopedia is a large-language-model-orchestrated agentic framework for
+ionic-liquid (IL) research and discovery, built around a domain-specific
+multimodal foundation model. It integrates information retrieval, chemical
+reasoning, property prediction, and autonomous tool execution within a unified
+architecture. This repository contains the public data-processing,
+pretraining, fine-tuning, model-definition, and Agent reference code.
 
 The private datasets and property-specific fine-tuned checkpoints used in the
 study are not distributed. The released pretrained checkpoint is available on
