@@ -60,9 +60,10 @@ cache files are present.
 
 | Environment variable | Purpose |
 | --- | --- |
-| `OPENROUTER_API_KEY` or `OPENAI_API_KEY` | API credential for the OpenAI-compatible agent model. No API key is stored in the repository. |
-| `OPENAI_BASE_URL` | Optional compatible API endpoint; defaults to OpenRouter. |
-| `AIONOPEDIA_AGENT_MODEL` | Optional agent model identifier; defaults to `openai/gpt-5`. |
+| `OPENROUTER_API_KEY` | OpenRouter credential. When set, the default endpoint is `https://openrouter.ai/api/v1`. |
+| `OPENAI_API_KEY` | OpenAI or OpenAI-compatible credential. When used without `OPENAI_BASE_URL`, requests are sent to the OpenAI endpoint. |
+| `OPENAI_BASE_URL` | Optional endpoint override. Required when `OPENAI_API_KEY` is used with a third-party OpenAI-compatible provider. |
+| `AIONOPEDIA_AGENT_MODEL` | Optional model identifier. Defaults depend on the selected credential type. |
 | `SERPER_API_KEY` | Required by the scholarly literature search tool. |
 | `SEMANTIC_SCHOLAR_API_KEY` | Optional Semantic Scholar credential for enriched literature results. |
 | `AIONOPEDIA_BASE_MODEL` | Optional local path or Hugging Face identifier for the Qwen base model; defaults to `Qwen/Qwen3-0.6B`. |

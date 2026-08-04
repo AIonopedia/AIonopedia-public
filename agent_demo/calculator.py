@@ -244,6 +244,18 @@ class PropertyCalculator:
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError(f"Temperature must be a positive finite value; got {temperature}.")
 
+        # Always construct prompts with ordinary decimal notation.
+        temperature_text = (
+            f"{temperature:.15f}"
+            .rstrip("0")
+            .rstrip(".")
+        )
+
+        if not temperature_text:
+            raise ValueError(
+                f"Could not normalize temperature value: {temperature!r}"
+            )
+
         cation = self._canonicalize_optional(cation_SMILES, "cation")
         anion = self._canonicalize_optional(anion_SMILES, "anion")
         solute = self._canonicalize_optional(solute_SMILES, "solute")
