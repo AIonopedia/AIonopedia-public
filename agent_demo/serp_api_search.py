@@ -222,7 +222,7 @@ def search_module(query: str):
         messages=messages,
         tools=tools,
         tool_choice={"type": "function", "function": {"name": "google_scholar_searcher"}},
-        extra_body={"provider": DEFAULT_PROVIDER_CONFIG},
+        **_provider_request_kwargs(),
     )
     msg1 = resp1.choices[0].message
 
@@ -263,7 +263,16 @@ def search_module(query: str):
         messages=messages,
         tools=tools,
         tool_choice="none",
-        extra_body={"provider": DEFAULT_PROVIDER_CONFIG},
+        **_provider_request_kwargs(),
     )
     final_msg = resp2.choices[0].message
     return final_msg.content or ""
+
+def _provider_request_kwargs():
+    if DEFAULT_PROVIDER_CONFIG:
+        return {
+            "extra_body": {
+                "provider": DEFAULT_PROVIDER_CONFIG,
+            }
+        }
+    return {}
