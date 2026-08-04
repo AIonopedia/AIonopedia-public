@@ -281,6 +281,12 @@ def collate_fn(examples, tokenizer, graph_dict):
 
 def build_training_args(args: argparse.Namespace) -> TrainingArguments:
     output_dir = args.output_dir.expanduser().resolve()
+
+    # Reproducibility note: GTM relies on in-batch negative sampling and therefore
+    # assumes that each forward batch contains at least two examples. A
+    # general-purpose training entry point would enforce this condition explicitly
+    # or drop singleton tail batches. The released dataset and batch configuration
+    # satisfy this assumption, so the original data-loader behavior is retained.
     return TrainingArguments(
         output_dir=str(output_dir),
         eval_strategy="epoch",

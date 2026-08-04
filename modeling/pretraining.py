@@ -105,6 +105,11 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
         for param_q, param_k in zip(self.graph_merge_encoder.parameters(), self.graph_merge_encoder_m.parameters()):
             param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
 
+        # Reproducibility note: a newly designed implementation would normally
+        # apply EMA to each complete segment-embedding tensor with an explicit
+        # in-place tensor update. The row-wise update convention below mirrors
+        # the released training code and is retained to preserve checkpoint-level
+        # reproducibility.
         for param_q, param_k in zip(self.segment_embed_temp, self.segment_embed_temp_m):
             param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
         for param_q, param_k in zip(self.segment_embed_solute, self.segment_embed_solute_m):
@@ -200,6 +205,12 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
             weights_llm2gnn.fill_diagonal_(0)
             weights_gnn2llm.fill_diagonal_(0)
 
+        # Reproducibility note: a conventional cross-modal sampler would use
+        # graph-to-text weights when selecting replacement text and text-to-graph
+        # weights when selecting replacement graphs. The released pretraining run
+        # used the index assignment below, which is retained here to preserve the
+        # published checkpoint trajectory.
+
         llm_neg_indices = torch.tensor(
             [torch.multinomial(weights_llm2gnn[i], 1).item() for i in range(batch_size)],
             device=projected_lm_embeddings.device,
@@ -209,6 +220,11 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
             device=projected_lm_embeddings.device,
         )
 
+        # Reproducibility note: in a general-purpose implementation, each
+        # padding mask would normally be permuted together with its sampled
+        # embedding sequence. The released run retained masks in the original
+        # batch order for both negative branches, so the same association is
+        # preserved here rather than changing the historical GTM computation.
         neg_projected_lm = projected_lm_embeddings[llm_neg_indices]
         neg_llm_seq_lengths = llm_seq_lengths[llm_neg_indices]
 
