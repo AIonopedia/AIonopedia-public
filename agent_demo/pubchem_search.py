@@ -235,7 +235,7 @@ def name_to_smiles_module(query:str):
         messages=messages,
         tools=tools,
         tool_choice={"type": "function", "function": {"name": "pubchem_name_to_smiles"}},
-        extra_body={"provider": DEFAULT_PROVIDER_CONFIG},
+        **_provider_request_kwargs(),
     )
     msg1 = resp1.choices[0].message
 
@@ -277,7 +277,7 @@ def name_to_smiles_module(query:str):
             messages=messages,
             tools=tools,
             tool_choice="auto",
-            extra_body={"provider": DEFAULT_PROVIDER_CONFIG},
+            **_provider_request_kwargs(),
         )
         msg = resp.choices[0].message
 
@@ -307,10 +307,28 @@ def name_to_smiles_module(query:str):
             else:
                 import json
                 try:
-                    args = json.loads(fn_args) if isinstance(fn_args, str) else (fn_args or {})
-                except Exception as e:
-                    args = {}
-                    tool_output = f"Failed to parse tool arguments: {e}"
+                    args = (
+                        json.loads(fn_args)
+                        if isinstance(fn_args, str)
+                        else (fn_args or {})
+                    )
+                except Exception as error:
+                    tool_output = (
+                        f"Failed to parse tool arguments: {error}"
+                    )
+
+                    print(fn_args, "\n", tool_output)
+
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc.id,
+                            "name": fn_name,
+                            "content": tool_output,
+                        }
+                    )
+
+                    continue
                 if fn is not None:
                     try:
                         tool_output = fn(**args) if args else fn()
@@ -332,7 +350,7 @@ def name_to_smiles_module(query:str):
             messages=messages,
             tools=tools,
             tool_choice="none",
-            extra_body={"provider": DEFAULT_PROVIDER_CONFIG},
+            **_provider_request_kwargs(),
         )
         final_text = resp_final.choices[0].message.content or ""
 
@@ -342,7 +360,14 @@ def name_to_smiles_module(query:str):
 
 
 
-
+def _provider_request_kwargs():
+    if DEFAULT_PROVIDER_CONFIG:
+        return {
+            "extra_body": {
+                "provider": DEFAULT_PROVIDER_CONFIG,
+            }
+        }
+    return {}
 
 
 

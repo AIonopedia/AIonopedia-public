@@ -620,7 +620,11 @@ def regression_metrics(
     denominator = labels + 1e-12
     aard = float(np.mean(np.abs((predictions - labels) / denominator)))
     mean_label = float(np.mean(labels))
-    relative_rmse = float(rmse / mean_label) if mean_label != 0 else float("nan")
+    relative_rmse = (
+        float(rmse / abs(mean_label))
+        if mean_label != 0
+        else float("nan")
+    )
     kendall = float(kendalltau(labels, predictions).statistic)
     pearson = float(pearsonr(labels, predictions).statistic)
     return {

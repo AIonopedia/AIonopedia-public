@@ -133,7 +133,13 @@ def parse_args() -> argparse.Namespace:
 
 def load_smiles_dataframe(path: Path) -> list[str]:
     # keep_default_na=False prevents valid strings such as "NA" from being
-    # converted to missing values. No whitespace is stripped from SMILES.
+    # converted to missing values.
+    #
+    # Reproducibility note: a newly designed loader would usually normalize
+    # surrounding whitespace before duplicate checks and dictionary-key
+    # construction. This loader intentionally preserves the source strings
+    # exactly so regenerated keys remain compatible with the released source
+    # data and graph-dictionary layout.
     dataframe = pd.read_csv(path, dtype={"smiles": str}, keep_default_na=False)
     if list(dataframe.columns) != ["smiles"]:
         raise ValueError(
