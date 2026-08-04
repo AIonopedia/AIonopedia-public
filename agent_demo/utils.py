@@ -18,13 +18,46 @@ from data_processing.smiles_to_graph_generate import (  # noqa: E402
     smiles_to_graph as _build_checkpoint_graph,
 )
 
-MODEL = os.getenv("AIONOPEDIA_AGENT_MODEL", "openai/gpt-5")
-BASE_URL = os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
-API_KEY = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
-DEFAULT_PROVIDER_CONFIG = {
-    "only": ["openai"],
-    "allow_fallbacks": False,
-}
+_OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+_OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+_EXPLICIT_BASE_URL = os.getenv("OPENAI_BASE_URL")
+_EXPLICIT_MODEL = os.getenv("AIONOPEDIA_AGENT_MODEL")
+
+
+if _OPENROUTER_API_KEY:
+    # OpenRouter credentials use the OpenRouter endpoint by default.
+    API_KEY = _OPENROUTER_API_KEY
+    BASE_URL = (
+        _EXPLICIT_BASE_URL
+        or "https://openrouter.ai/api/v1"
+    )
+    MODEL = _EXPLICIT_MODEL or "openai/gpt-5"
+
+    # This request field is OpenRouter-specific.
+    DEFAULT_PROVIDER_CONFIG = {
+        "only": ["openai"],
+        "allow_fallbacks": False,
+    }
+
+elif _OPENAI_API_KEY:
+    # OPENAI_API_KEY without an explicit override is routed to OpenAI,
+    # not to OpenRouter.
+    API_KEY = _OPENAI_API_KEY
+    BASE_URL = (
+        _EXPLICIT_BASE_URL
+        or "https://api.openai.com/v1"
+    )
+    MODEL = _EXPLICIT_MODEL or "gpt-5"
+
+    # Do not send OpenRouter provider routing fields to OpenAI or to a
+    # generic OpenAI-compatible endpoint.
+    DEFAULT_PROVIDER_CONFIG = None
+
+else:
+    raise RuntimeError(
+        "No agent API credential was found. Set either "
+        "OPENROUTER_API_KEY or OPENAI_API_KEY."
+    )
 
 def image_to_data_url(path, mime="image/jpeg"):
     with open(path, "rb") as f:
