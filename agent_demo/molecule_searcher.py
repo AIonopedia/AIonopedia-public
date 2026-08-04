@@ -617,16 +617,32 @@ class MoleculeSearcher:
                     print(f"Local similarity fallback failed for {query_smiles}: {fallback_error}", flush=True)
                     return []
         elif function == "search_in_solvation_dataset":
+            query_charge, query_fragments, query_atom_charges = (
+                self.get_molecule_properties(query_smiles)
+            )
+
+            if query_charge is None:
+                return []
+
+            # This candidate pool contains ions only.
+            if query_charge == 0:
+                return []
+
             query_fingerprint = get_pubchem_fingerprint(query_smiles)
             similar_smiles_list = []
-            smiles_ion_df = self.read_dataset_csv("local_expansion_csv")
-            query_charge, query_fragments, query_atom_charges = self.get_molecule_properties(query_smiles)
+
+            smiles_ion_df = self.read_dataset_csv(
+                "local_expansion_csv"
+            )
+
             if query_charge > 0:
-                SMILES_list = smiles_ion_df['cation_smiles'].tolist()
-            elif query_charge < 0:
-                SMILES_list = smiles_ion_df["anion_smiles"].tolist()
+                SMILES_list = smiles_ion_df[
+                    "cation_smiles"
+                ].tolist()
             else:
-                return []
+                SMILES_list = smiles_ion_df[
+                    "anion_smiles"
+                ].tolist()
             #similar_list = []
             for smiles in SMILES_list:
                 fingerprint = get_pubchem_fingerprint(smiles)

@@ -307,10 +307,28 @@ def name_to_smiles_module(query:str):
             else:
                 import json
                 try:
-                    args = json.loads(fn_args) if isinstance(fn_args, str) else (fn_args or {})
-                except Exception as e:
-                    args = {}
-                    tool_output = f"Failed to parse tool arguments: {e}"
+                    args = (
+                        json.loads(fn_args)
+                        if isinstance(fn_args, str)
+                        else (fn_args or {})
+                    )
+                except Exception as error:
+                    tool_output = (
+                        f"Failed to parse tool arguments: {error}"
+                    )
+
+                    print(fn_args, "\n", tool_output)
+
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tc.id,
+                            "name": fn_name,
+                            "content": tool_output,
+                        }
+                    )
+
+                    continue
                 if fn is not None:
                     try:
                         tool_output = fn(**args) if args else fn()

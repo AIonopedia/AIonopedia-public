@@ -20,7 +20,7 @@ from torch_geometric.data import Batch
 
 from model import NORMALIZATION_FILE, init_model
 from utils import empty_graph, find_equivalent_smiles, smiles_to_graph
-
+from decimal import Decimal, InvalidOperation
 
 MODEL_PROPERTIES = frozenset(
     {
@@ -227,70 +227,186 @@ class PropertyCalculator:
         Temp="",
     ) -> str:
         """Calculate one supported property from user-supplied molecular inputs."""
-        property_name = str(property_string or "").strip().lower()
+        property_name = str(
+            property_string or ""
+        ).strip().lower()
+
         if property_name not in SUPPORTED_PROPERTIES:
             raise ValueError(
                 f"Unsupported property {property_name!r}; expected one of "
                 f"{sorted(SUPPORTED_PROPERTIES)}."
             )
 
-        temperature_text = str(Temp if Temp not in ("", None) else "298").strip()
+        # Keep the original decimal meaning of the user's input.
+        raw_temperature_text = str(
+            Temp if Temp not in ("", None) else "298"
+        ).strip()
+
         try:
-            temperature = float(temperature_text)
-        except ValueError as error:
+            temperature_decimal = Decimal(raw_temperature_text)
+        except InvalidOperation as error:
             raise ValueError(
-                f"Temperature must be numeric; got {temperature_text!r}."
+                f"Temperature must be numeric; got "
+                f"{raw_temperature_text!r}."
             ) from error
-        if not math.isfinite(temperature) or temperature <= 0:
-            raise ValueError(f"Temperature must be a positive finite value; got {temperature}.")
 
-        # Always construct prompts with ordinary decimal notation.
-        temperature_text = (
-            f"{temperature:.15f}"
-            .rstrip("0")
-            .rstrip(".")
-        )
-
-        if not temperature_text:
+        if (
+            not temperature_decimal.is_finite()
+            or temperature_decimal <= 0
+        ):
             raise ValueError(
-                f"Could not normalize temperature value: {temperature!r}"
+                "Temperature must be a positive finite value; "
+                f"got {raw_temperature_text!r}."
             )
 
-        cation = self._canonicalize_optional(cation_SMILES, "cation")
-        anion = self._canonicalize_optional(anion_SMILES, "anion")
-        solute = self._canonicalize_optional(solute_SMILES, "solute")
-        solvent = self._canonicalize_optional(solvent_SMILES, "solvent")
+        # Convert scientific notation to ordinary decimal notation.
+        #
+        # Examples:
+        #   "2.98e2"  -> "298"
+        #   "3e2"     -> "300"
+        #   "298.15"  -> "298.15"
+        #   "273.150" -> "273.15"
+        temperature_text = format(
+            temperature_decimal,
+            "f",
+        )
 
-        if property_name in {"solvation", "transfer", "hydration"}:
-            self._require_fields(cation=cation, anion=anion, solute=solute)
-        elif property_name in {"density", "melt", "tension", "viscosity"}:
-            self._require_fields(cation=cation, anion=anion)
+        if "." in temperature_text:
+            temperature_text = (
+                temperature_text
+                .rstrip("0")
+                .rstrip(".")
+            )
+
+        # Used later for the recommended-temperature warning.
+        temperature = float(temperature_decimal)
+
+        cation = self._canonicalize_optional(
+            cation_SMILES,
+            "cation",
+        )
+        anion = self._canonicalize_optional(
+            anion_SMILES,
+            "anion",
+        )
+        solute = self._canonicalize_optional(
+            solute_SMILES,
+            "solute",
+        )
+        solvent = self._canonicalize_optional(
+            solvent_SMILES,
+            "solvent",
+        )
+
+        if property_name in {
+            "solvation",
+            "transfer",
+            "hydration",
+        }:
+            self._require_fields(
+                cation=cation,
+                anion=anion,
+                solute=solute,
+            )
+
+        elif property_name in {
+            "density",
+            "melt",
+            "tension",
+            "viscosity",
+        }:
+            self._require_fields(
+                cation=cation,
+                anion=anion,
+            )
+
         else:
-            self._require_fields(solvent=solvent, solute=solute)
+            self._require_fields(
+                solvent=solvent,
+                solute=solute,
+            )
 
         property_prompts = {
-            "solvation": f"solute {solute} temperature {temperature_text}K cation {cation} anion {anion}",
-            "transfer": f"solute {solute} temperature {temperature_text}K cation {cation} anion {anion}",
-            "density": f"temperature {temperature_text}K cation {cation} anion {anion}",
-            "tension": f"temperature {temperature_text}K cation {cation} anion {anion}",
-            "viscosity": f"temperature {temperature_text}K cation {cation} anion {anion}",
-            "melt": f"cation {cation} anion {anion}",
+            "solvation": (
+                f"solute {solute} "
+                f"temperature {temperature_text}K "
+                f"cation {cation} anion {anion}"
+            ),
+            "transfer": (
+                f"solute {solute} "
+                f"temperature {temperature_text}K "
+                f"cation {cation} anion {anion}"
+            ),
+            "density": (
+                f"temperature {temperature_text}K "
+                f"cation {cation} anion {anion}"
+            ),
+            "tension": (
+                f"temperature {temperature_text}K "
+                f"cation {cation} anion {anion}"
+            ),
+            "viscosity": (
+                f"temperature {temperature_text}K "
+                f"cation {cation} anion {anion}"
+            ),
+            "melt": (
+                f"cation {cation} anion {anion}"
+            ),
             "hydration": [
-                f"solute {solute} temperature {temperature_text}K cation {cation} anion {anion}",
-                f"solute {solute} temperature {temperature_text}K cation {cation} anion {anion}",
+                (
+                    f"solute {solute} "
+                    f"temperature {temperature_text}K "
+                    f"cation {cation} anion {anion}"
+                ),
+                (
+                    f"solute {solute} "
+                    f"temperature {temperature_text}K "
+                    f"cation {cation} anion {anion}"
+                ),
             ],
-            "transfer_organic": f"solute {solute} temperature {temperature_text}K solvent {solvent}",
+            "transfer_organic": (
+                f"solute {solute} "
+                f"temperature {temperature_text}K "
+                f"solvent {solvent}"
+            ),
         }
 
         if property_name == "hydration":
-            result = self.predict(property_prompts["hydration"][0], "solvation")
-            result += self.predict(property_prompts["hydration"][1], "transfer")
+            result = self.predict(
+                property_prompts["hydration"][0],
+                "solvation",
+            )
+            result += self.predict(
+                property_prompts["hydration"][1],
+                "transfer",
+            )
+
         elif property_name == "viscosity":
-            result = 10 ** self.predict(property_prompts[property_name], property_name)
+            result = 10 ** self.predict(
+                property_prompts[property_name],
+                property_name,
+            )
+
         else:
-            result = self.predict(property_prompts[property_name], property_name)
+            result = self.predict(
+                property_prompts[property_name],
+                property_name,
+            )
 
         warning = ""
-        if property_name != "melt" and not 273 <= temperature <= 373:
-            warning = " (The temperature exceeds the normal range of the system. Please use the data at your own risk.)"
-        return f"{result:.4f} {PROPERTY_UNITS[property_name]}{warning}"
+
+        if (
+            property_name != "melt"
+            and not 273 <= temperature <= 373
+        ):
+            warning = (
+                " (The temperature exceeds the normal range "
+                "of the system. Please use the data at your "
+                "own risk.)"
+            )
+
+        return (
+            f"{result:.4f} "
+            f"{PROPERTY_UNITS[property_name]}"
+            f"{warning}"
+        )

@@ -259,8 +259,7 @@ def inspect_inputs(
         reader = csv.DictReader(file)
         validate_csv_header(reader.fieldnames, csv_path)
         for row_index, row in enumerate(reader):
-            if row_index not in sample_indices:
-                continue
+            # Every row is validated.
             prompt, label, category = build_prompt_and_label(
                 row_index,
                 row,
@@ -268,10 +267,13 @@ def inspect_inputs(
                 feature_dim,
                 dictionaries,
             )
-            print(
-                f"row={row_index:,} category={category} "
-                f"label_shape={label.shape} prompt={prompt!r}"
-            )
+
+            # Only selected boundary rows are printed.
+            if row_index in sample_indices:
+                print(
+                    f"row={row_index:,} category={category} "
+                    f"label_shape={label.shape} prompt={prompt!r}"
+                )
 
 
 def generate_archive(
