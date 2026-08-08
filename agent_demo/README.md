@@ -414,8 +414,11 @@ from the same training rows used for that checkpoint:
 ```
 
 The numbers above only illustrate the JSON schema. Each user-trained property
-model must retain its own statistics. Hydration has no separate checkpoint; the
-calculator obtains it by adding the solvation and transfer predictions.
+model must retain its own statistics. For `viscosity_all`, `mean` and `std` must
+be computed from `log10(viscosity in mPa*s)` labels; the calculator denormalizes in
+that space and then exponentiates the result to report mPa*s. Hydration has no
+separate checkpoint; the calculator obtains it by adding the solvation and
+transfer predictions.
 
 To query predictions from the authors' original unreleased models, visit
 [the AIonopedia online service](https://ai4gs.suat-sz.edu.cn).

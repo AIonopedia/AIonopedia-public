@@ -72,7 +72,12 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
             nn.Linear(1024, 2)
         )
 
-        # Momentum queues have shape [feature_dim, queue_size].
+        # Reproducibility note: these queues have shape [feature_dim, queue_size].
+        # In the released eight-process DDP run they remained registered buffers,
+        # with the default buffer broadcast and no cross-rank feature gathering.
+        # Consequently, queue history that persisted across synchronization
+        # boundaries was dominated by rank 0 rather than pooled from all ranks.
+        # This historical distributed behavior is retained for checkpoint fidelity.
         self.queue_size = 65536
         self.register_buffer("llm_queue", F.normalize(torch.randn(256, self.queue_size), dim=0))
         self.register_buffer("gnn_queue", F.normalize(torch.randn(256, self.queue_size), dim=0))
@@ -105,11 +110,11 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
         for param_q, param_k in zip(self.graph_merge_encoder.parameters(), self.graph_merge_encoder_m.parameters()):
             param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
 
-        # Reproducibility note: a newly designed implementation would normally
-        # apply EMA to each complete segment-embedding tensor with an explicit
-        # in-place tensor update. The row-wise update convention below mirrors
-        # the released training code and is retained to preserve checkpoint-level
-        # reproducibility.
+        # Reproducibility note: iterating over each (1, 256) Parameter produces a
+        # row view, and reassigning that view's ``.data`` does not write the EMA
+        # result back to the parent Parameter. The five momentum segment
+        # embeddings therefore remain at their initial values. This no-op mirrors
+        # the released training code and is retained for checkpoint fidelity.
         for param_q, param_k in zip(self.segment_embed_temp, self.segment_embed_temp_m):
             param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
         for param_q, param_k in zip(self.segment_embed_solute, self.segment_embed_solute_m):
@@ -304,6 +309,11 @@ class MultiModalLLM(AIonopediaBackboneMixin, nn.Module):
                 dim=-1,
             )
 
+            # Reproducibility note: the released run enqueued the current momentum
+            # features before constructing the contrastive bank. Each current
+            # positive therefore appears once in the explicit batch prefix and
+            # once in the newly written queue positions. Retain this ordering to
+            # preserve the historical contrastive objective.
             self._dequeue_and_enqueue(momentum_llm_feat, momentum_gnn_feat)
 
             llm_feat_all = torch.cat([momentum_llm_feat.t(), self.llm_queue.clone().detach()], dim=1)
