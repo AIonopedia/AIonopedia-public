@@ -174,12 +174,14 @@ The final defaults retained from the training scripts are:
 | Gradient accumulation | 1 step |
 | Maximum gradient norm | 1 |
 | Precision | bfloat16 |
-| AdamW weight decay | `0` |
+| AdamW weight decay | `0.01` |
 
 These defaults come from the selected Qwen-0.6B solvation configuration in the
-historical parameter notes. The cleaned implementation explicitly passes
-`--weight-decay` to every custom optimizer group, so the documented default of `0`
-is also the value used by AdamW.
+historical parameter notes and executed training path. Although the historical
+`TrainingArguments` specified zero weight decay, its custom optimizer constructed
+`torch.optim.AdamW` without forwarding that value, so PyTorch's default `0.01` was
+used in practice. The cleaned implementation passes `0.01` explicitly to every
+optimizer group to reproduce that effective setting.
 
 Seeds are deterministic in the cleaned scripts: fold or run `N` uses
 `--seed + N - 1`. The historical scripts drew unrecorded random seeds, which cannot
@@ -211,7 +213,10 @@ be committed to the public repository.
 
 `normalization.json` stores the training-label mean and sample standard deviation
 used by that specific run. Keep it with the checkpoint: inference must use the
-same values to convert normalized predictions back to physical units.
+same values to undo label normalization. For viscosity, the training label must be
+`log10(viscosity in mPa*s)`, so its stored mean and standard deviation are also in
+log10 space. The Agent first denormalizes to log10 viscosity and then applies
+`10 ** prediction` to return mPa*s.
 
 The final all-data entry point writes the same checkpoint files directly under
 `finetuning_outputs/<property>_all/`, together with `training_metadata.json`.

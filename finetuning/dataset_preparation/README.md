@@ -27,7 +27,10 @@ numeric regression target.
 
 The output always contains exactly two columns: `Prompt,label`. Labels are validated
 but otherwise preserved; property-specific unit conversions or transformations must be
-performed before running this script.
+performed before running this script. In particular, viscosity must use
+`log10(viscosity in mPa*s)` as its label, not the raw viscosity value. The training
+scripts normalize that transformed label, and the Agent applies the corresponding
+inverse transformation after prediction.
 
 The prompt type is detected from the header by default:
 

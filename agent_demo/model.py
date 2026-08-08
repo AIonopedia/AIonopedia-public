@@ -153,7 +153,11 @@ def init_model(
             raise KeyError(f"{SEGMENT_EMBEDDINGS_FILE} is missing {name!r}")
         getattr(model, name).data.copy_(segment_embeddings[name])
 
-    model.to(device=device, dtype=dtype).eval()
+    # Preserve the historical mixed-precision search path: the base language
+    # model is loaded in BF16 on CUDA, while LoRA and multimodal modules retain
+    # their checkpoint dtypes. PropertyCalculator applies its separate full-BF16
+    # conversion after loading, matching the original scalar-prediction path.
+    model.to(device=device).eval()
     model.device = device
     model.checkpoint_dir = checkpoint_dir
     return model

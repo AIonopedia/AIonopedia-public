@@ -71,6 +71,11 @@ class PropertyCalculator:
         if self.lora_model is None or self._loaded_property != property_name:
             self._release_loaded_model()
             self.lora_model = init_model(self.tokenizer, property_name)
+            # The historical scalar-property path used full-model BF16 on CUDA;
+            # MoleculeSearcher intentionally keeps the mixed-dtype model returned
+            # by init_model for checkpoint-compatible candidate ranking.
+            if self.lora_model.device.type == "cuda":
+                self.lora_model.to(dtype=torch.bfloat16)
             self._loaded_property = property_name
         return self.lora_model
 

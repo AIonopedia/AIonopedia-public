@@ -131,9 +131,10 @@ def add_training_arguments(
     parser.add_argument(
         "--weight-decay",
         type=float,
-        default=0.0,
+        default=0.01,
         help=(
-            "AdamW weight decay. The released fine-tuning configuration uses 0."
+            "AdamW weight decay. The effective historical optimizer setting "
+            "was 0.01."
         ),
     )
     parser.add_argument("--warmup-steps", type=int, default=default_warmup_steps)
