@@ -41,7 +41,7 @@ from modeling.finetuning import MultiModalLLM  # noqa: E402
 
 
 DEFAULT_BASE_MODEL = "Qwen/Qwen3-0.6B"
-DEFAULT_PRETRAINED_CHECKPOINT = "chitanda-eru/AIonopedia"
+DEFAULT_PRETRAINED_CHECKPOINT = "AIonopedia/AIonopedia"
 DEFAULT_GRAPH_DICTIONARY = Path("pretrain_newver/smiles_to_graph_new_fixed.pkl")
 
 pattern_solute = re.compile(r"solute\s+(\S+)")

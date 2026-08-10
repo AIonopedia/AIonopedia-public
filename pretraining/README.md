@@ -4,7 +4,7 @@ This directory contains the reference script used to pretrain the AIonopedia
 multimodal model. The private training corpus and molecular-graph dictionary
 are not distributed. The pretrained weights corresponding to this code are
 available from
-[`chitanda-eru/AIonopedia`](https://huggingface.co/chitanda-eru/AIonopedia) on
+[`AIonopedia/AIonopedia`](https://huggingface.co/AIonopedia/AIonopedia) on
 Hugging Face.
 
 The complete model architecture is grouped in [`modeling`](../modeling/README.md).

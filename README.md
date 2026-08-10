@@ -9,7 +9,7 @@ pretraining, fine-tuning, model-definition, and Agent reference code.
 
 The private datasets and property-specific fine-tuned checkpoints used in the
 study are not distributed. The released pretrained checkpoint is available on
-[Hugging Face](https://huggingface.co/chitanda-eru/AIonopedia).
+[Hugging Face](https://huggingface.co/AIonopedia/AIonopedia).
 
 ## Release scope
 
@@ -17,7 +17,7 @@ study are not distributed. The released pretrained checkpoint is available on
 | --- | --- |
 | Data-processing code and input schemas | Included |
 | Pretraining code and model architecture | Included |
-| Pretrained AIonopedia checkpoint | [Hugging Face](https://huggingface.co/chitanda-eru/AIonopedia) |
+| Pretrained AIonopedia checkpoint | [Hugging Face](https://huggingface.co/AIonopedia/AIonopedia) |
 | Private pretraining corpus and graph dictionary | Not distributed |
 | Fine-tuning and split-generation code | Included |
 | Experimental fine-tuning datasets | Not distributed |
